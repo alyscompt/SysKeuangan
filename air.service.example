@@ -1,0 +1,32 @@
+# Contoh unit systemd untuk menjalankan API Go dengan Air
+#
+# Pasang:
+#   1. Ganti PASTA_UGDK dengan path sebenarnya ke folder proyek (yang berisi main.go)
+#      Contoh: /var/www/ugdk  atau  /home/ubuntu/ugdk
+#   2. sudo cp air.service.example /etc/systemd/system/air.service
+#   3. sudo nano /etc/systemd/system/air.service   → ganti PASTA_UGDK
+#   4. sudo systemctl daemon-reload
+#   5. sudo systemctl enable air && sudo systemctl start air
+#
+# PENTING: WorkingDirectory HARUS = folder yang berisi main.go dan .air.toml.
+# Kalau salah, filter tidak jalan karena binary di-build/jalan dari folder lain.
+
+[Unit]
+Description=UGDK Go API (Air live reload)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+# WAJIB: ganti PASTA_UGDK dengan path lengkap ke folder proyek
+WorkingDirectory=PASTA_UGDK
+ExecStart=/usr/local/bin/air
+# Jika air di GOPATH: ExecStart=/home/USER/go/bin/air
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
