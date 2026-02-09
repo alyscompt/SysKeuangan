@@ -118,4 +118,44 @@ class MY_Controller extends CI_Controller
     $this->access_group = $groups;
     // var_dump($this->access_group);
   }
+
+  /**
+   * Check if the current user is logged in.
+   * @return bool
+   */
+  public function is_logged_in()
+  {
+    if (!property_exists($this, 'ion_auth') || !isset($this->ion_auth)) {
+      $this->load->library('ion_auth');
+    }
+    return isset($this->ion_auth) && $this->ion_auth->logged_in();
+  }
+
+  /**
+   * Format number as Indonesian Rupiah (Rp 1.234.567).
+   * @param mixed $number
+   * @return string
+   */
+  public function format_rupiah($number)
+  {
+    $num = (float) $number;
+    return 'Rp ' . number_format($num, 0, ',', '.');
+  }
+
+  /**
+   * Output JSON response and stop execution.
+   * @param mixed $data Data to encode as JSON
+   * @param int $status_code HTTP status code (default 200)
+   */
+  public function json_response($data, $status_code = 200)
+  {
+    if ($status_code !== 200) {
+      $this->output->set_status_header($status_code);
+    }
+    $this->output
+      ->set_content_type('application/json', 'utf-8')
+      ->set_output(json_encode($data))
+      ->_display();
+    exit;
+  }
 }

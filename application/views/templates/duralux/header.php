@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><?php echo isset($title) ? $title : 'E-MONEVA'; ?> | <?php echo $this->config->item('app_name'); ?></title>
+  <title><?php echo isset($title) ? $title : 'SysKeuangan'; ?> | <?php echo $this->config->item('app_name'); ?></title>
     <!--! BEGIN: Favicon-->
-    <link rel="shortcut icon" type="image/x-icon" href="<?php echo base_url('assets/images/logo_bwi_small.png'); ?>" />
+    <link rel="shortcut icon" type="image/x-icon" href="<?php echo base_url('assets/images/bumi_perwira_logo.png'); ?>" />
     <!--! END: Favicon-->
   <!-- Bootstrap CSS -->
   <link rel="stylesheet" href="<?php echo base_url('assets/duralux/css/bootstrap.min.css'); ?>">

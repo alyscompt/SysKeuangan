@@ -3,7 +3,7 @@
   <footer class="nxl-footer">
     <div class="footer-wrapper">
       <div class="footer-left">
-        <strong>Copyright &copy; <?php echo date('Y'); ?> <a href="#">E-MONEVA</a>.</strong>
+        <strong>Copyright &copy; <?php echo date('Y'); ?> <a href="#">SysKeuangan</a>.</strong>
         All rights reserved.
       </div>
       <div class="footer-right">
@@ -59,6 +59,17 @@
 <?php endif; ?>
 
 <script>
+   function showAlert(type, message) {
+    if (typeof Swal !== 'undefined') {
+      Swal.fire({
+        icon: type === 'success' ? 'success' : 'error',
+        title: type === 'success' ? 'Berhasil' : 'Error',
+        text: message
+      });
+    } else {
+      alert(message);
+    }
+  }
   $(function () {
     // Initialize Select2 (only if library is available and elements exist)
     if (typeof $.fn.select2 !== 'undefined' && $('.select2').length > 0) {

@@ -90,7 +90,7 @@
                                 <span>Account Settings</span>
                             </a><?php } ?>
 
-                            <?php if ($this->ion_auth->in_group(array('admin','skpd'))) { ?>
+                            <?php if ($this->ion_auth->in_group(array('admin','skpd','admin_keuangan'))) { ?>
                             <a href="<?php echo site_url('security/auth/change_password'); ?>" class="dropdown-item">
                                 <i class="feather-settings"></i>
                                 <span>Ganti Password</span>

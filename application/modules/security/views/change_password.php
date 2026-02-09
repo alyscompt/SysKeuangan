@@ -31,5 +31,5 @@
 </form>
 
 <div class="mt-5 text-muted">
-    <a href="<?php echo base_url('dashboard'); ?>" class="fw-bold">Kembali ke Dashboard</a>
+    <a href="<?php echo base_url('dashboard-v2/dashboard'); ?>" class="fw-bold">Kembali ke Dashboard</a>
 </div>

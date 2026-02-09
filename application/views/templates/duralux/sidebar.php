@@ -30,7 +30,7 @@ if (empty($role) && isset($this->ion_auth) && $this->ion_auth->logged_in()) {
                     <li class="nxl-item nxl-caption">
                         <label>Navigation</label>
                     </li>
-                     <?php if ($this->ion_auth->in_group('admin_keuangan')) { ?>
+                     <?php if ($this->ion_auth->in_group('admin_keuangan','admin')) { ?>
 
                         <li class="nxl-item nxl-hasmenu <?php echo (strpos(uri_string(), 'master') !== false) ? 'open' : ''; ?>">
                         <a href="javascript:void(0);" class="nxl-link <?php echo (strpos(uri_string(), 'master') !== false) ? 'active' : ''; ?>">
@@ -38,11 +38,11 @@ if (empty($role) && isset($this->ion_auth) && $this->ion_auth->logged_in()) {
                             <span class="nxl-mtext">Manajemen Keuangan</span><span class="nxl-arrow"><i class="feather-chevron-right"></i></span>
                         </a>
                         <ul class="nxl-submenu">
-                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'master/skpd') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('master/skpd'); ?>">dashboard</a></li>
-                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'master/projects') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('master/projects'); ?>">Proyek</a></li>
-                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'perencanaan/expenses') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('perencanaan/expenses'); ?>">Pengeluaran</a></li>
-                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'perencanaan/fees') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('perencanaan/fees'); ?>">Fee Management</a></li>
-                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'perencanaan/reports') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('perencanaan/reports'); ?>">Laporan</a></li>
+                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'dashboard-v2/dashboard') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('dashboard-v2/dashboard'); ?>">Dashboard</a></li>
+                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'projects') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('projects'); ?>">Proyek</a></li>
+                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'expenses') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('expenses'); ?>">Pengeluaran</a></li>
+                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'fees') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('fees'); ?>">Fee Management</a></li>
+                            <li class="nxl-item"><a class="nxl-link <?php echo (strpos(uri_string(), 'reports') !== false) ? 'active' : ''; ?>" href="<?php echo site_url('reports'); ?>">Laporan</a></li>
                             
                         </ul> 
                     </li>    

@@ -52,5 +52,5 @@ $email = isset($email) ? $email : '';
 <?php endif; ?>
 
 <div class="mt-5">
-    <a href="<?php echo site_url('dashboard'); ?>" class="text-muted">&larr; Kembali ke Dashboard</a>
+    <a href="<?php echo site_url('dashboard-v2/dashboard'); ?>" class="text-muted">&larr; Kembali ke Dashboard</a>
 </div>

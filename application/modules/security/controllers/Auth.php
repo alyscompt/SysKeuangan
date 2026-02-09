@@ -163,7 +163,7 @@ class Auth extends MY_Controller
             if (isset($user->skpd_id)) {
                 $this->session->set_userdata('skpd_id', $user->skpd_id);
             }
-            redirect(site_url('dashboard'), 'refresh');
+            redirect(site_url('dashboard-v2/dashboard'), 'refresh');
         } else {
             log_message('error', 'Auth::check() - Login failed');
             // Login failed
@@ -273,7 +273,7 @@ class Auth extends MY_Controller
             }
             $this->db->where('id', $user->id)->update('users', ['last_login' => time()]);
             $this->session->unset_userdata('pending_2fa_user_id');
-            redirect(site_url('dashboard'), 'refresh');
+            redirect(site_url('dashboard-v2/dashboard'), 'refresh');
             return;
         }
 
