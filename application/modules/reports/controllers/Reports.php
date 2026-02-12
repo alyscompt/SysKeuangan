@@ -38,6 +38,18 @@ class Reports extends MY_Controller
 		$this->data['year'] = $this->input->get('year') ?: date('Y');
 		$this->data['monthly_reports'] = $this->report_model->get_monthly_reports($project_id, $this->data['year']);
 		$this->data['calculations'] = $this->project_model->calculate_summary($project_id);
+		// Rincian pengeluaran: Biaya Tenaga + Biaya Bahan dari project_expenses
+		$expenses = $this->project_model->get_expenses($project_id);
+		$labor_total = 0;
+		$material_total = 0;
+		foreach ($expenses as $e) {
+			if (isset($e->expense_type)) {
+				if ($e->expense_type === 'labor') $labor_total += (float) $e->total_amount;
+				if ($e->expense_type === 'material') $material_total += (float) $e->total_amount;
+			}
+		}
+		$this->data['expense_rincian'] = array('labor' => $labor_total, 'material' => $material_total);
+		$this->data['monthly_labor'] = $this->report_model->get_monthly_labor_expenses($project_id, $this->data['year']);
 		$data = $this->data;
 		$data['page_title'] = 'Laporan Bulanan: ' . $project->project_name;
 		$data['breadcrumb'] = array(
@@ -149,29 +161,31 @@ class Reports extends MY_Controller
 		$monthly_reports = $this->report_model->get_monthly_reports($project_id, $year);
 		$calculations = $this->project_model->calculate_summary($project_id);
 		$project_net = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
-		$project_estimasi = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
 		$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
 		$months = array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
 		
-		$headers = array('Bulan', 'Pendapatan', 'Pengeluaran Estimasi', 'Pengeluaran Realisasi', 'Laba Bersih', 'Fee Management');
-		$rows = array();
-		$sum_realisasi = 0;
-		for ($i = 1; $i <= 12; $i++) {
-			$report = null;
-			foreach ($monthly_reports as $r) {
-				if ($r->report_month == $i) {
-					$report = $r;
-					break;
-				}
+		// Pengeluaran dari modul Pengeluaran (Biaya Tenaga + Biaya Bahan) + rincian
+		$expenses = $this->project_model->get_expenses($project_id);
+		$labor_total = 0;
+		$material_total = 0;
+		foreach ($expenses as $e) {
+			if (isset($e->expense_type)) {
+				if ($e->expense_type === 'labor') $labor_total += (float) $e->total_amount;
+				if ($e->expense_type === 'material') $material_total += (float) $e->total_amount;
 			}
-			$realisasi = $report ? $report->actual_expenses : 0;
-			$laba = $report ? $report->net_profit : 0;
-			$sum_realisasi += $realisasi;
-			$rows[] = array($months[$i - 1], '—', '—', $realisasi, $laba, '—');
 		}
-		$rows[] = array('TOTAL', $project_net, $project_estimasi, $sum_realisasi, $project_net - $sum_realisasi, $project_fee);
+		$total_pengeluaran = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+		$total_laba = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net - $total_pengeluaran);
+		$headers = array('Bulan', 'Pendapatan', 'Pengeluaran', 'Laba Bersih', 'Fee Management');
+		$rows = array();
+		for ($i = 1; $i <= 12; $i++) {
+			$rows[] = array($months[$i - 1], '—', '—', '—', '—');
+		}
+		$rows[] = array('TOTAL', $project_net, $total_pengeluaran, $total_laba, $project_fee);
+		$rows[] = array('  Biaya Tenaga', '', $labor_total, '', '');
+		$rows[] = array('  Biaya Bahan', '', $material_total, '', '');
 		$filename = 'Laporan_Bulanan_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $project->project_name) . '_' . $year;
-		$this->_download_excel($filename, $headers, $rows, array(1 => true, 2 => true, 3 => true, 4 => true, 5 => true, 6 => true), true);
+		$this->_download_excel($filename, $headers, $rows, array(1 => true, 2 => true, 3 => true, 4 => true, 5 => true), false);
 	}
 	
 	/**
@@ -186,11 +200,21 @@ class Reports extends MY_Controller
 		}
 		$monthly_reports = $this->report_model->get_monthly_reports($project_id, $year);
 		$calculations = $this->project_model->calculate_summary($project_id);
+		$expenses = $this->project_model->get_expenses($project_id);
+		$labor_total = 0;
+		$material_total = 0;
+		foreach ($expenses as $e) {
+			if (isset($e->expense_type)) {
+				if ($e->expense_type === 'labor') $labor_total += (float) $e->total_amount;
+				if ($e->expense_type === 'material') $material_total += (float) $e->total_amount;
+			}
+		}
 		$data = array(
 			'project' => $project,
 			'year' => $year,
 			'monthly_reports' => $monthly_reports,
 			'calculations' => $calculations,
+			'expense_rincian' => array('labor' => $labor_total, 'material' => $material_total),
 			'type' => 'monthly'
 		);
 		$this->_output_pdf($data, 'Laporan_Bulanan_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $project->project_name) . '_' . $year . '.pdf');
@@ -211,17 +235,13 @@ class Reports extends MY_Controller
 		$project_net_contract = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
 		$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
 		$annual_data = $this->report_model->get_annual_summary($project_id, $year);
+		$total_expenses = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+		$total_profit = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net_contract - $total_expenses);
 		$headers = array('Bulan', 'Pendapatan', 'Pengeluaran', 'Laba Bersih', 'Fee Management');
 		$rows = array();
-		$total_expenses = 0;
 		foreach ($annual_data as $row) {
-			$r = $row['report'];
-			$expenses = $r ? $r->actual_expenses : 0;
-			$profit = $r ? $r->net_profit : 0;
-			$total_expenses += $expenses;
-			$rows[] = array($row['month'], '—', $expenses, $profit, '—');
+			$rows[] = array($row['month'], '—', '—', '—', '—');
 		}
-		$total_profit = $project_net_contract - $total_expenses;
 		$rows[] = array('TOTAL', $project_net_contract, $total_expenses, $total_profit, $project_fee);
 		$filename = 'Laporan_Tahunan_' . preg_replace('/[^a-zA-Z0-9_-]/', '_', $project->project_name) . '_' . $year;
 		$this->_download_excel($filename, $headers, $rows, array(1 => true, 2 => true, 3 => true, 4 => true, 5 => true), true);

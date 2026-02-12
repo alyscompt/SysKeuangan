@@ -26,56 +26,10 @@ $fmt = function($n) { return number_format((float)$n, 0, ',', '.'); };
 	<?php
 		$months = array('Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember');
 		$project_net = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
-		$project_estimasi = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
 		$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
-		$sum_realisasi = 0;
-	?>
-	<table>
-		<thead>
-			<tr>
-				<th>Bulan</th>
-				<th class="numeric">Pendapatan</th>
-				<th class="numeric">Pengeluaran Estimasi</th>
-				<th class="numeric">Pengeluaran Realisasi</th>
-				<th class="numeric">Laba Bersih</th>
-				<th class="numeric">Fee Management</th>
-			</tr>
-		</thead>
-		<tbody>
-			<?php for ($i = 1; $i <= 12; $i++):
-				$report = null;
-				foreach ($monthly_reports as $r) {
-					if ($r->report_month == $i) { $report = $r; break; }
-				}
-				$realisasi = $report ? $report->actual_expenses : 0;
-				$laba = $report ? $report->net_profit : 0;
-				$sum_realisasi += $realisasi;
-			?>
-			<tr>
-				<td><?php echo $months[$i-1]; ?></td>
-				<td class="numeric">—</td>
-				<td class="numeric">—</td>
-				<td class="numeric">Rp <?php echo $fmt($realisasi); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($laba); ?></td>
-				<td class="numeric">—</td>
-			</tr>
-			<?php endfor; ?>
-			<tr class="total">
-				<td>TOTAL</td>
-				<td class="numeric">Rp <?php echo $fmt($project_net); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($project_estimasi); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($sum_realisasi); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($project_net - $sum_realisasi); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($project_fee); ?></td>
-			</tr>
-		</tbody>
-	</table>
-
-	<?php else: ?>
-	<?php
-		$project_net = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
-		$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
-		$tot_exp = 0;
+		$total_pengeluaran = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+		$total_laba = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net - $total_pengeluaran);
+		$rincian = isset($expense_rincian) ? $expense_rincian : array('labor' => 0, 'material' => 0);
 	?>
 	<table>
 		<thead>
@@ -88,18 +42,53 @@ $fmt = function($n) { return number_format((float)$n, 0, ',', '.'); };
 			</tr>
 		</thead>
 		<tbody>
-			<?php
-				foreach ($annual_data as $row):
-					$r = $row['report'];
-					$exp = $r ? $r->actual_expenses : 0;
-					$profit = $r ? $r->net_profit : 0;
-					$tot_exp += $exp;
-			?>
+			<?php for ($i = 1; $i <= 12; $i++): ?>
+			<tr>
+				<td><?php echo $months[$i-1]; ?></td>
+				<td class="numeric">—</td>
+				<td class="numeric">—</td>
+				<td class="numeric">—</td>
+				<td class="numeric">—</td>
+			</tr>
+			<?php endfor; ?>
+			<tr class="total">
+				<td>TOTAL</td>
+				<td class="numeric">Rp <?php echo $fmt($project_net); ?></td>
+				<td class="numeric">
+					Biaya Tenaga: Rp <?php echo $fmt($rincian['labor']); ?><br>
+					Biaya Bahan: Rp <?php echo $fmt($rincian['material']); ?><br>
+					<strong>Total: Rp <?php echo $fmt($total_pengeluaran); ?></strong>
+				</td>
+				<td class="numeric">Rp <?php echo $fmt($total_laba); ?></td>
+				<td class="numeric">Rp <?php echo $fmt($project_fee); ?></td>
+			</tr>
+		</tbody>
+	</table>
+
+	<?php else: ?>
+	<?php
+		$project_net = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
+		$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
+		$tot_exp = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+		$tot_profit = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net - $tot_exp);
+	?>
+	<table>
+		<thead>
+			<tr>
+				<th>Bulan</th>
+				<th class="numeric">Pendapatan</th>
+				<th class="numeric">Pengeluaran</th>
+				<th class="numeric">Laba Bersih</th>
+				<th class="numeric">Fee Management</th>
+			</tr>
+		</thead>
+		<tbody>
+			<?php foreach ($annual_data as $row): ?>
 			<tr>
 				<td><?php echo htmlspecialchars($row['month']); ?></td>
 				<td class="numeric">—</td>
-				<td class="numeric">Rp <?php echo $fmt($exp); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($profit); ?></td>
+				<td class="numeric">—</td>
+				<td class="numeric">—</td>
 				<td class="numeric">—</td>
 			</tr>
 			<?php endforeach; ?>
@@ -107,7 +96,7 @@ $fmt = function($n) { return number_format((float)$n, 0, ',', '.'); };
 				<td>TOTAL</td>
 				<td class="numeric">Rp <?php echo $fmt($project_net); ?></td>
 				<td class="numeric">Rp <?php echo $fmt($tot_exp); ?></td>
-				<td class="numeric">Rp <?php echo $fmt($project_net - $tot_exp); ?></td>
+				<td class="numeric">Rp <?php echo $fmt($tot_profit); ?></td>
 				<td class="numeric">Rp <?php echo $fmt($project_fee); ?></td>
 			</tr>
 		</tbody>

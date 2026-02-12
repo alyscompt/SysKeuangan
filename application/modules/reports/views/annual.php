@@ -38,16 +38,11 @@
 			</div>
 			<div class="card-body">
 				<?php 
-				// Pendapatan = nilai kontrak bersih proyek. Fee = total fee proyek (satu nilai, bukan jumlah per bulan)
+				// Pendapatan & pengeluaran dari modul Pengeluaran (Biaya Tenaga + Biaya Bahan)
 				$project_net_contract = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
 				$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
-				$total_expenses = 0;
-				foreach ($annual_data as $data) {
-					if ($data['report']) {
-						$total_expenses += $data['report']->actual_expenses;
-					}
-				}
-				$total_profit = $project_net_contract - $total_expenses;
+				$total_expenses = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+				$total_profit = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net_contract - $total_expenses);
 				?>
 				<table class="table table-sm">
 					<tr>
@@ -92,30 +87,25 @@
 						</thead>
 						<tbody>
 							<?php 
-							$months = array('Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des');
 							$project_net = isset($calculations['net_contract']) ? $calculations['net_contract'] : 0;
 							$project_fee = isset($calculations['management_fee']) ? $calculations['management_fee'] : 0;
-							$sum_expenses = 0;
+							$total_pengeluaran = isset($calculations['total_expenses']) ? $calculations['total_expenses'] : 0;
+							$total_laba = isset($calculations['net_profit']) ? $calculations['net_profit'] : ($project_net - $total_pengeluaran);
 							foreach ($annual_data as $data): 
-								$exp = $data['report'] ? $data['report']->actual_expenses : 0;
-								$sum_expenses += $exp;
-								$lababulan = $data['report'] ? $data['report']->net_profit : 0;
 							?>
 								<tr>
 									<td><strong><?php echo $data['month']; ?></strong></td>
 									<td>—</td>
-									<td><?php echo $this->format_rupiah($exp); ?></td>
-									<td class="<?php echo $lababulan >= 0 ? 'text-success' : 'text-danger'; ?>">
-										<strong><?php echo $this->format_rupiah($lababulan); ?></strong>
-									</td>
+									<td>—</td>
+									<td>—</td>
 									<td>—</td>
 								</tr>
 							<?php endforeach; ?>
 							<tr class="table-primary fw-bold">
 								<td>TOTAL</td>
 								<td><?php echo $this->format_rupiah($project_net); ?></td>
-								<td><?php echo $this->format_rupiah($sum_expenses); ?></td>
-								<td class="<?php echo ($project_net - $sum_expenses) >= 0 ? 'text-success' : 'text-danger'; ?>"><?php echo $this->format_rupiah($project_net - $sum_expenses); ?></td>
+								<td><?php echo $this->format_rupiah($total_pengeluaran); ?></td>
+								<td class="<?php echo $total_laba >= 0 ? 'text-success' : 'text-danger'; ?>"><?php echo $this->format_rupiah($total_laba); ?></td>
 								<td><?php echo $this->format_rupiah($project_fee); ?></td>
 							</tr>
 						</tbody>

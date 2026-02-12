@@ -21,7 +21,7 @@
 							<div class="card-body text-center">
 								<i class="bi bi-calendar-month fs-1 text-primary"></i>
 								<h5 class="mt-3">Laporan Bulanan</h5>
-								<p class="text-muted">Input dan update realisasi pengeluaran per bulan</p>
+								<p class="text-muted">Pendapatan & pengeluaran bersumber dari modul Pengeluaran (Biaya Tenaga + Biaya Bahan)</p>
 								<button class="btn btn-primary" onclick="goToMonthly()" disabled id="btnMonthly">
 									Lihat Laporan Bulanan
 								</button>

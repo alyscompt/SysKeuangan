@@ -15,7 +15,7 @@ $this->load->view('templates/duralux/navbar');
                     <h5 class="m-b-10"><?php echo isset($page_title) ? $page_title : 'Dashboard'; ?></h5>
                 </div>
                 <ul class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="<?php echo site_url('dashboard'); ?>">Home</a></li>
+                    <li class="breadcrumb-item"><a href="<?php echo site_url('dashboard-v2/dashboard'); ?>">Home</a></li>
                     <?php if (isset($breadcrumb)): ?>
                         <?php foreach($breadcrumb as $item): ?>
                             <?php if (isset($item['url'])): ?>

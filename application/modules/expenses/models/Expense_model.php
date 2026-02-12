@@ -34,4 +34,34 @@ class Expense_model extends CI_Model
 		$this->db->where('id', $expense_id)
 			->update('project_expenses', array('total_amount' => $total));
 	}
+
+	/**
+	 * Ambil semua item biaya tenaga (tukang) per proyek untuk monitor pengeluaran.
+	 */
+	public function get_labor_by_project($project_id)
+	{
+		if (!$this->db->table_exists('expense_labor')) {
+			return array();
+		}
+		return $this->db->order_by('entry_date', 'DESC')
+			->order_by('id', 'DESC')
+			->get_where('expense_labor', array('project_id' => $project_id))
+			->result();
+	}
+
+	/**
+	 * Update total biaya tukang di project_expenses dari jumlah expense_labor.
+	 */
+	public function update_labor_total($expense_id)
+	{
+		if (!$this->db->table_exists('expense_labor')) {
+			return;
+		}
+		$row = $this->db->select_sum('total_amount')
+			->get_where('expense_labor', array('expense_id' => $expense_id))
+			->row();
+		$total = $row && $row->total_amount !== null ? (float) $row->total_amount : 0;
+		$this->db->where('id', $expense_id)
+			->update('project_expenses', array('total_amount' => $total));
+	}
 }

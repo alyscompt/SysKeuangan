@@ -33,6 +33,7 @@ class Dashboard extends MY_Controller
 			'total_profit' => 0
 		);
 		$this->data['recent_projects'] = array();
+		$this->data['recent_projects_pagination'] = array('page' => 1, 'total_pages' => 0, 'total' => 0, 'per_page' => 5);
 		$this->data['monthly_data'] = array();
 		
 		// Add error handling to prevent loop
@@ -50,7 +51,15 @@ class Dashboard extends MY_Controller
 			
 			if (isset($this->project_model)) {
 				try {
-					$this->data['recent_projects'] = $this->project_model->get_recent_projects(5);
+					$page = max(1, (int) $this->input->get('page'));
+					$result = $this->project_model->get_recent_projects_paginated(5, $page);
+					$this->data['recent_projects'] = isset($result['items']) ? $result['items'] : array();
+					$this->data['recent_projects_pagination'] = array(
+						'page' => isset($result['page']) ? $result['page'] : 1,
+						'total_pages' => isset($result['total_pages']) ? $result['total_pages'] : 0,
+						'total' => isset($result['total']) ? $result['total'] : 0,
+						'per_page' => isset($result['per_page']) ? $result['per_page'] : 5
+					);
 				} catch (Exception $e) {
 					log_message('error', 'Recent projects error: ' . $e->getMessage());
 					// Keep default empty array
@@ -74,6 +83,9 @@ class Dashboard extends MY_Controller
 		}
 		if (!isset($this->data['recent_projects'])) {
 			$this->data['recent_projects'] = array();
+		}
+		if (!isset($this->data['recent_projects_pagination'])) {
+			$this->data['recent_projects_pagination'] = array('page' => 1, 'total_pages' => 0, 'total' => 0, 'per_page' => 5);
 		}
 		if (!isset($this->data['monthly_data'])) {
 			$this->data['monthly_data'] = array();

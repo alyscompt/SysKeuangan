@@ -87,6 +87,32 @@
 							</li>
 						<?php endforeach; ?>
 					</ul>
+					<?php
+					$pag = isset($recent_projects_pagination) ? $recent_projects_pagination : array('page' => 1, 'total_pages' => 0, 'total' => 0);
+					$total_pages = (int) $pag['total_pages'];
+					if ($total_pages > 1):
+						$base = site_url('dashboard-v2/dashboard');
+						$cur = (int) $pag['page'];
+						$start = max(1, $cur - 2);
+						$end = min($total_pages, $cur + 2);
+					?>
+					<nav class="mt-2" aria-label="Paginasi Proyek Terbaru">
+						<ul class="pagination pagination-sm mb-0 justify-content-center">
+							<li class="page-item <?php echo $cur <= 1 ? 'disabled' : ''; ?>">
+								<a class="page-link" href="<?php echo $cur <= 1 ? '#' : $base . '?page=' . ($cur - 1); ?>">«</a>
+							</li>
+							<?php for ($i = $start; $i <= $end; $i++): ?>
+							<li class="page-item <?php echo $i == $cur ? 'active' : ''; ?>">
+								<a class="page-link" href="<?php echo $base . '?page=' . $i; ?>"><?php echo $i; ?></a>
+							</li>
+							<?php endfor; ?>
+							<li class="page-item <?php echo $cur >= $total_pages ? 'disabled' : ''; ?>">
+								<a class="page-link" href="<?php echo $cur >= $total_pages ? '#' : $base . '?page=' . ($cur + 1); ?>">»</a>
+							</li>
+						</ul>
+						<p class="text-center text-muted small mb-0 mt-1"><?php echo $pag['total']; ?> proyek</p>
+					</nav>
+					<?php endif; ?>
 				<?php endif; ?>
 			</div>
 		</div>

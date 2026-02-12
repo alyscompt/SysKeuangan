@@ -121,11 +121,10 @@ class Dashboard_model extends CI_Model
 		}
 		
 		try {
-			$current_year = date('Y');
+			$current_year = (int) date('Y');
 			$has_monthly_data = false;
-			$sum_profit = 0;
-			$sum_expenses = 0;
 			
+			// 1. Coba dari monthly_reports (jika ada laporan tersimpan)
 			for ($month_num = 1; $month_num <= 12; $month_num++) {
 				$monthly = $this->db->select_sum('net_profit')
 					->select_sum('actual_expenses')
@@ -141,11 +140,42 @@ class Dashboard_model extends CI_Model
 				if ($profit != 0 || $expenses != 0) {
 					$has_monthly_data = true;
 				}
-				$sum_profit += $profit;
-				$sum_expenses += $expenses;
 			}
 			
-			// Jika tidak ada data di monthly_reports, pakai total dari proyek & pengeluaran agar grafik tidak flat di 0
+			// 2. Jika monthly_reports kosong, ambil dari expense_labor per bulan (entry_date) agar grafik ada pergerakan
+			if (!$has_monthly_data && $this->db->table_exists('expense_labor')) {
+				$monthly_expenses = array();
+				for ($m = 1; $m <= 12; $m++) {
+					$monthly_expenses[$m] = 0;
+				}
+				$this->db->select('MONTH(entry_date) AS mn, SUM(total_amount) AS total');
+				$this->db->from('expense_labor');
+				$this->db->where('YEAR(entry_date)', $current_year);
+				$this->db->where('entry_date IS NOT NULL');
+				$this->db->group_by('mn');
+				$rows = $this->db->get()->result();
+				foreach ($rows as $r) {
+					$m = (int) $r->mn;
+					if ($m >= 1 && $m <= 12) {
+						$monthly_expenses[$m] = (float) $r->total;
+					}
+				}
+				$stats = $this->get_statistics();
+				$total_contract = $stats['total_contract'];
+				$total_expenses_sum = $stats['total_expenses'];
+				$monthly_contract = $total_contract > 0 ? $total_contract / 12 : 0;
+				$labor_total_from_db = array_sum($monthly_expenses);
+				$material_total = ($total_expenses_sum > $labor_total_from_db) ? ($total_expenses_sum - $labor_total_from_db) : 0;
+				$material_per_month = $material_total / 12;
+				for ($i = 1; $i <= 12; $i++) {
+					$exp = $monthly_expenses[$i] + $material_per_month;
+					$data['expenses'][$i - 1] = round($exp, 0);
+					$data['profit'][$i - 1] = round($monthly_contract - $exp, 0);
+				}
+				$has_monthly_data = $total_expenses_sum > 0 || $total_contract > 0;
+			}
+			
+			// 3. Terakhir: fallback total/12 (tetap flat jika benar-benar tidak ada data)
 			if (!$has_monthly_data) {
 				$stats = $this->get_statistics();
 				$total_profit = $stats['total_profit'];

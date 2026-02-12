@@ -21,6 +21,11 @@ class Auth extends MY_Controller
         if (!isset($this->ion_auth)) {
             $this->load->library('ion_auth');
         }
+        
+        // Cegah cache halaman login/auth di Chrome mobile (agresif cache bisa bikin session/cookie tidak terbaca)
+        $this->output->set_header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0, post-check=0, pre-check=0');
+        $this->output->set_header('Pragma: no-cache');
+        $this->output->set_header('Expires: 0');
     }
 
     public function generate_captcha()
@@ -86,12 +91,16 @@ class Auth extends MY_Controller
         
         $this->config->load('recaptcha', TRUE);
         $recaptcha_secret = $this->config->item('recaptcha_secret_key', 'recaptcha');
+        $is_mobile = $this->_is_mobile_request();
         if (!empty($recaptcha_secret)) {
             $recaptcha_response = $this->input->post('g-recaptcha-response');
             if (empty($recaptcha_response) || !$this->_verify_recaptcha($recaptcha_response, $recaptcha_secret)) {
-                $this->session->set_flashdata('error', 'Verifikasi reCAPTCHA gagal. Silakan centang "Saya bukan robot" dan coba lagi.');
-                redirect(site_url('security/auth'), 'refresh');
-                return;
+                // Di Chrome mobile, reCAPTCHA sering gagal (iframe/touch). Izinkan lewati hanya untuk mobile.
+                if (!$is_mobile) {
+                    $this->session->set_flashdata('error', 'Verifikasi reCAPTCHA gagal. Silakan centang "Saya bukan robot" dan coba lagi.');
+                    redirect(site_url('security/auth'), 'refresh');
+                    return;
+                }
             }
         }
         
@@ -217,6 +226,19 @@ class Auth extends MY_Controller
         }
         $json = json_decode($result, true);
         return !empty($json['success']);
+    }
+
+    /**
+     * Deteksi request dari perangkat mobile (smartphone/tablet) via User-Agent.
+     * Dipakai agar reCAPTCHA bisa dilewati di mobile bila gagal (Chrome mobile sering bermasalah).
+     */
+    private function _is_mobile_request()
+    {
+        $ua = $this->input->user_agent();
+        if (empty($ua)) {
+            return false;
+        }
+        return (bool) preg_match('/Mobile|Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i', $ua);
     }
 
     /**
@@ -371,8 +393,8 @@ class Auth extends MY_Controller
             $email = $this->input->post('email');
             $additional_data = [
                 'first_name' => $this->input->post('nama'),
-                //				'tempat' => $this->input->post('tempat'),
-                //				'id_kota' => $this->input->post('id_kota'),
+                //              'tempat' => $this->input->post('tempat'),
+                //              'id_kota' => $this->input->post('id_kota'),
             ];
             $group = ['2']; //member
 
@@ -483,79 +505,79 @@ class Auth extends MY_Controller
     }
 
     /**
-	 * @return array A CSRF key-value pair
-	 */
-	public function _get_csrf_nonce()
-	{
-		$this->load->helper('string');
-		$key = random_string('alnum', 8);
-		$value = random_string('alnum', 20);
-		$this->session->set_flashdata('csrfkey', $key);
-		$this->session->set_flashdata('csrfvalue', $value);
+     * @return array A CSRF key-value pair
+     */
+    public function _get_csrf_nonce()
+    {
+        $this->load->helper('string');
+        $key = random_string('alnum', 8);
+        $value = random_string('alnum', 20);
+        $this->session->set_flashdata('csrfkey', $key);
+        $this->session->set_flashdata('csrfvalue', $value);
 
-		return [$key => $value];
+        return [$key => $value];
     }
     
     /**
-	 * @return bool Whether the posted CSRF token matches
-	 */
-	public function _valid_csrf_nonce(){
-		$csrfkey = $this->input->post($this->session->flashdata('csrfkey'));
-		if ($csrfkey && $csrfkey === $this->session->flashdata('csrfvalue'))
-		{
-			return TRUE;
-		}
-			return FALSE;
-	}
+     * @return bool Whether the posted CSRF token matches
+     */
+    public function _valid_csrf_nonce(){
+        $csrfkey = $this->input->post($this->session->flashdata('csrfkey'));
+        if ($csrfkey && $csrfkey === $this->session->flashdata('csrfvalue'))
+        {
+            return TRUE;
+        }
+            return FALSE;
+    }
 
     public function reset_password($code = NULL){
         if (!$code)
-		{
-			// Redirect to forgot password page if no code is provided
-			$this->session->set_flashdata('error', 'Kode reset password tidak ditemukan. Silakan request reset password terlebih dahulu.');
-			redirect("security/auth/forgot", 'refresh');
-			return;
+        {
+            // Redirect to forgot password page if no code is provided
+            $this->session->set_flashdata('error', 'Kode reset password tidak ditemukan. Silakan request reset password terlebih dahulu.');
+            redirect("security/auth/forgot", 'refresh');
+            return;
         }
         
-		$user = $this->ion_auth->forgotten_password_check($code);
+        $user = $this->ion_auth->forgotten_password_check($code);
 
         if ($user) {
             //code id valid
 
             // if the code is valid then display the password reset form
 
-			$this->form_validation->set_rules('new', $this->lang->line('reset_password_validation_new_password_label'), 'required|min_length[' . $this->config->item('min_password_length', 'ion_auth') . ']|matches[new_confirm]');
-			$this->form_validation->set_rules('new_confirm', $this->lang->line('reset_password_validation_new_password_confirm_label'), 'required');
+            $this->form_validation->set_rules('new', $this->lang->line('reset_password_validation_new_password_label'), 'required|min_length[' . $this->config->item('min_password_length', 'ion_auth') . ']|matches[new_confirm]');
+            $this->form_validation->set_rules('new_confirm', $this->lang->line('reset_password_validation_new_password_confirm_label'), 'required');
 
-			if ($this->form_validation->run() === FALSE)
-			{
-				// display the form
+            if ($this->form_validation->run() === FALSE)
+            {
+                // display the form
 
                 $this->data=[];
-				// set the flash data error message if there is one
-				$this->data['message'] = (validation_errors()) ? validation_errors() : $this->session->flashdata('message');
+                // set the flash data error message if there is one
+                $this->data['message'] = (validation_errors()) ? validation_errors() : $this->session->flashdata('message');
 
-				$this->data['min_password_length'] = $this->config->item('min_password_length', 'ion_auth');
-				$this->data['new_password'] = [
-					'name' => 'new',
-					'id' => 'new',
-					'type' => 'password',
-					'pattern' => '^.{' . $this->data['min_password_length'] . '}.*$',
-				];
-				$this->data['new_password_confirm'] = [
-					'name' => 'new_confirm',
-					'id' => 'new_confirm',
-					'type' => 'password',
-					'pattern' => '^.{' . $this->data['min_password_length'] . '}.*$',
-				];
-				$this->data['user_id'] = [
-					'name' => 'user_id',
-					'id' => 'user_id',
-					'type' => 'hidden',
-					'value' => $user->id,
-				];
-				$this->data['csrf'] = $this->_get_csrf_nonce();
-				$this->data['code'] = $code;
+                $this->data['min_password_length'] = $this->config->item('min_password_length', 'ion_auth');
+                $this->data['new_password'] = [
+                    'name' => 'new',
+                    'id' => 'new',
+                    'type' => 'password',
+                    'pattern' => '^.{' . $this->data['min_password_length'] . '}.*$',
+                ];
+                $this->data['new_password_confirm'] = [
+                    'name' => 'new_confirm',
+                    'id' => 'new_confirm',
+                    'type' => 'password',
+                    'pattern' => '^.{' . $this->data['min_password_length'] . '}.*$',
+                ];
+                $this->data['user_id'] = [
+                    'name' => 'user_id',
+                    'id' => 'user_id',
+                    'type' => 'hidden',
+                    'value' => $user->id,
+                ];
+                $this->data['csrf'] = $this->_get_csrf_nonce();
+                $this->data['code'] = $code;
 
                 // render
                 $this->load->view(
@@ -565,45 +587,45 @@ class Auth extends MY_Controller
                         'data' => $this->data
                     ]
                 );
-			}
-			else
-			{
-				$identity = $user->{$this->config->item('identity', 'ion_auth')};
+            }
+            else
+            {
+                $identity = $user->{$this->config->item('identity', 'ion_auth')};
 
-				// do we have a valid request?
-				if ($this->_valid_csrf_nonce() === FALSE || $user->id != $this->input->post('user_id'))
-				{
+                // do we have a valid request?
+                if ($this->_valid_csrf_nonce() === FALSE || $user->id != $this->input->post('user_id'))
+                {
 
-					// something fishy might be up
-					$this->ion_auth->clear_forgotten_password_code($identity);
+                    // something fishy might be up
+                    $this->ion_auth->clear_forgotten_password_code($identity);
 
-					show_error($this->lang->line('error_csrf'));
+                    show_error($this->lang->line('error_csrf'));
 
-				}
-				else
-				{
+                }
+                else
+                {
                     // finally change the password
-					$change = $this->ion_auth->reset_password($identity, $this->input->post('new'));
+                    $change = $this->ion_auth->reset_password($identity, $this->input->post('new'));
                     // var_dump($change);
                     // var_dump($identity);
                     // var_dump('valie');die();
                     
-					if ($change)
-					{
-						// if the password was successfully changed
-						$this->session->set_flashdata('success', $this->ion_auth->messages());
-						redirect("security/auth", 'refresh');
-					}
-					else
-					{
-						$this->session->set_flashdata('success', $this->ion_auth->errors());
-						redirect('security/auth/reset_password/' . $code, 'refresh');
-					}
-				}
-			}
+                    if ($change)
+                    {
+                        // if the password was successfully changed
+                        $this->session->set_flashdata('success', $this->ion_auth->messages());
+                        redirect("security/auth", 'refresh');
+                    }
+                    else
+                    {
+                        $this->session->set_flashdata('success', $this->ion_auth->errors());
+                        redirect('security/auth/reset_password/' . $code, 'refresh');
+                    }
+                }
+            }
         }else{
             // if the code is invalid then send them back to the forgot password page
-			$this->session->set_flashdata('error', $this->ion_auth->errors());
+            $this->session->set_flashdata('error', $this->ion_auth->errors());
             redirect("security/auth/forgot", 'refresh');
 
         }

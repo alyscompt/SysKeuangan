@@ -46,6 +46,40 @@ class Project_model extends CI_Model
 			return array();
 		}
 	}
+
+	/**
+	 * Proyek terbaru dengan paginasi (untuk dashboard).
+	 * @return array ['items' => ..., 'total' => ..., 'per_page' => ..., 'page' => ..., 'total_pages' => ...]
+	 */
+	public function get_recent_projects_paginated($per_page = 5, $page = 1)
+	{
+		if (!isset($this->db) || !$this->db->conn_id) {
+			try { $this->load->database(); } catch (Exception $e) { return array('items' => array(), 'total' => 0, 'per_page' => $per_page, 'page' => 1, 'total_pages' => 0); }
+		}
+		if (!$this->db->conn_id) {
+			return array('items' => array(), 'total' => 0, 'per_page' => $per_page, 'page' => 1, 'total_pages' => 0);
+		}
+		try {
+			$total = $this->db->count_all($this->table);
+			$page = max(1, (int) $page);
+			$offset = ($page - 1) * $per_page;
+			$items = $this->db->order_by('created_at', 'DESC')
+				->limit($per_page, $offset)
+				->get($this->table)
+				->result();
+			$total_pages = $total > 0 ? (int) ceil($total / $per_page) : 0;
+			return array(
+				'items' => $items,
+				'total' => $total,
+				'per_page' => $per_page,
+				'page' => $page,
+				'total_pages' => $total_pages
+			);
+		} catch (Exception $e) {
+			log_message('error', 'Recent projects paginated error: ' . $e->getMessage());
+			return array('items' => array(), 'total' => 0, 'per_page' => $per_page, 'page' => 1, 'total_pages' => 0);
+		}
+	}
 	
 	public function get_all()
 	{

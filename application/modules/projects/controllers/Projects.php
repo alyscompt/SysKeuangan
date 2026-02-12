@@ -208,6 +208,75 @@ class Projects extends MY_Controller
 			'message' => 'Pajak berhasil diupdate'
 		));
 	}
+	
+	/**
+	 * Update pajak berdasarkan nominal (jumlah). Persentase dihitung otomatis: (amount / nilai kontrak) * 100.
+	 * Kolom Jenis Pajak dan Persentase terisi otomatis dari nominal.
+	 */
+	public function ajax_update_tax_amount()
+	{
+		$project_id = (int) $this->input->post('project_id');
+		$tax_type = $this->input->post('tax_type'); // PPN atau PPh
+		$amount = (float) str_replace(array('.', ','), '', $this->input->post('amount'));
+		
+		$project = $this->project_model->get_by_id($project_id);
+		if (!$project) {
+			$this->json_response(array('status' => false, 'message' => 'Proyek tidak ditemukan'), 404);
+			return;
+		}
+		
+		$contract_value = (float) $project->contract_value;
+		$percentage = $contract_value > 0 ? ($amount / $contract_value) * 100 : 0;
+		$tax_name = $tax_type . ' ' . number_format($percentage, 2, '.', '') . '%';
+		
+		$tax_data = array(
+			'amount' => $amount,
+			'percentage' => round($percentage, 2),
+			'tax_name' => $tax_name,
+			'is_auto_calculate' => 0
+		);
+		
+		$existing = $this->db->get_where('project_taxes', array('project_id' => $project_id, 'tax_type' => $tax_type))->row();
+		if ($existing) {
+			$this->db->where('id', $existing->id)->update('project_taxes', $tax_data);
+		} else {
+			$this->db->insert('project_taxes', array_merge($tax_data, array(
+				'project_id' => $project_id,
+				'tax_type' => $tax_type
+			)));
+		}
+		
+		$this->json_response(array(
+			'status' => true,
+			'message' => 'Pajak berhasil diupdate',
+			'percentage' => round($percentage, 2),
+			'tax_name' => $tax_name,
+			'amount' => $amount
+		));
+	}
+	
+	/**
+	 * Mengembalikan ringkasan keuangan proyek (setelah update pajak dll) untuk auto-update di view.
+	 */
+	public function ajax_get_summary($project_id)
+	{
+		$project = $this->project_model->get_by_id($project_id);
+		if (!$project) {
+			$this->json_response(array('status' => false), 404);
+			return;
+		}
+		$calc = $this->project_model->calculate_summary($project_id);
+		$this->json_response(array(
+			'status' => true,
+			'contract_value' => (float) $calc['contract_value'],
+			'total_tax' => (float) $calc['total_tax'],
+			'net_contract' => (float) $calc['net_contract'],
+			'total_expenses' => (float) $calc['total_expenses'],
+			'net_profit' => (float) $calc['net_profit'],
+			'profit_percentage' => (float) $calc['profit_percentage'],
+			'management_fee' => (float) $calc['management_fee']
+		));
+	}
 	  public function get_user_id()
   {
     if (!property_exists($this, 'ion_auth') || !isset($this->ion_auth)) {

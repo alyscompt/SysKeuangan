@@ -20,7 +20,7 @@ if (empty($role) && isset($this->ion_auth) && $this->ion_auth->logged_in()) {
  <nav class="nxl-navigation">
         <div class="navbar-wrapper">
             <div class="m-header">
-                <a href="<?php echo base_url();?>dashboard" class="b-brand">
+                <a href="<?php echo base_url();?>dashboard-v2/dashboard" class="b-brand">
                     SysKeuangan  <?php //echo $this->session->userdata('role'); ?>
                 </a>
             </div>
@@ -30,7 +30,7 @@ if (empty($role) && isset($this->ion_auth) && $this->ion_auth->logged_in()) {
                     <li class="nxl-item nxl-caption">
                         <label>Navigation</label>
                     </li>
-                     <?php if ($this->ion_auth->in_group('admin_keuangan','admin')) { ?>
+                   <?php if ($this->ion_auth->in_group(array('admin_keuangan', 'admin'))) { ?>
 
                         <li class="nxl-item nxl-hasmenu <?php echo (strpos(uri_string(), 'master') !== false) ? 'open' : ''; ?>">
                         <a href="javascript:void(0);" class="nxl-link <?php echo (strpos(uri_string(), 'master') !== false) ? 'active' : ''; ?>">
